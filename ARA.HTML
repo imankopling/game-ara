@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>game amikuu sayang!</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { background: #f0e8ff; display: flex; align-items: center; justify-content: center; min-height: 100vh; font-family: 'Nunito', 'Segoe UI', sans-serif; }
+#gw {
+  width: 100%;
+  max-width: 420px;
+  background: linear-gradient(160deg,#c8f0ff 0%,#e0d5ff 55%,#ffd6f5 100%);
+  border-radius: 24px;
+  padding: 16px 14px 20px;
+  min-height: 600px;
+  position: relative;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+#hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  position: relative;
+  z-index: 10;
+}
+.sb {
+  background: rgba(255,255,255,0.72);
+  border-radius: 14px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #6b3fa0;
+  border: 2px solid rgba(180,130,255,0.28);
+  text-align: center;
+  min-width: 72px;
+}
+.sb span { font-size: 22px; display: block; color: #9b59d0; line-height: 1.1; }
+#ttl { font-size: 15px; font-weight: 900; color: #7c3fa0; text-align: center; }
+#tbw { width: 100%; height: 10px; background: rgba(180,130,255,0.2); border-radius: 10px; overflow: hidden; margin-bottom: 8px; position: relative; z-index: 10; }
+#tb { height: 100%; background: linear-gradient(90deg,#b06eff,#ff6fc8); border-radius: 10px; transition: width 0.25s linear; }
+#lives-wrap { display: flex; gap: 5px; align-items: center; margin-bottom: 10px; justify-content: center; position: relative; z-index: 10; }
+.heart { font-size: 20px; transition: transform 0.2s; }
+.heart.lost { opacity: 0.22; transform: scale(0.8); }
+#arena {
+  position: relative;
+  width: 100%;
+  height: 430px;
+  background: rgba(255,255,255,0.32);
+  border-radius: 18px;
+  border: 2.5px dashed rgba(180,130,255,0.38);
+  overflow: hidden;
+  touch-action: none;
+  cursor: crosshair;
+}
+#mon {
+  position: absolute;
+  width: 92px;
+  height: 92px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: none;
+  transition: left 0.22s cubic-bezier(.3,1.5,.6,1), top 0.22s cubic-bezier(.3,1.5,.6,1);
+}
+#mon svg { width: 92px; height: 92px; }
+.pop {
+  position: absolute;
+  pointer-events: none;
+  font-size: 22px;
+  font-weight: 900;
+  color: #d060b0;
+  animation: popup 0.65s forwards;
+  z-index: 20;
+  white-space: nowrap;
+}
+@keyframes popup {
+  0%   { opacity: 1; transform: scale(0.6) translateY(0); }
+  55%  { opacity: 1; transform: scale(1.25) translateY(-22px); }
+  100% { opacity: 0; transform: scale(1) translateY(-52px); }
+}
+.ring {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 50%;
+  animation: ringfade 0.5s forwards;
+  z-index: 18;
+}
+@keyframes ringfade {
+  0%   { opacity: 0.7; transform: scale(1); }
+  100% { opacity: 0; transform: scale(2.4); }
+}
+#mf {
+  position: absolute;
+  inset: 0;
+  background: rgba(255,80,80,0.16);
+  border-radius: 16px;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 25;
+  transition: opacity 0.2s;
+}
+#ov {
+  position: absolute;
+  inset: 0;
+  background: rgba(255,255,255,0.9);
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  z-index: 30;
+  padding: 24px;
+}
+#ov h2 { font-size: 26px; font-weight: 900; color: #7c3fa0; text-align: center; line-height: 1.2; }
+#ov p  { font-size: 14px; color: #8860b0; font-weight: 700; text-align: center; line-height: 1.6; }
+#sbtn {
+  background: linear-gradient(135deg,#b06eff,#ff6fc8);
+  color: white;
+  font-size: 20px;
+  font-weight: 900;
+  border: none;
+  border-radius: 50px;
+  padding: 15px 42px;
+  cursor: pointer;
+  min-height: 54px;
+  min-width: 170px;
+  margin-top: 4px;
+}
+#combo-bar {
+  text-align: center;
+  height: 26px;
+  margin-top: 8px;
+  font-size: 16px;
+  font-weight: 900;
+  color: #9b59d0;
+  opacity: 0;
+  transition: opacity 0.25s;
+  position: relative;
+  z-index: 10;
+}
+.decor { position: absolute; border-radius: 50%; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="gw">
+  <div id="hud">
+    <div class="sb">Skor<span id="score">0</span></div>
+    <div id="ttl">Tangkap Amima!</div>
+    <div class="sb">Detik<span id="tmr">30</span></div>
+  </div>
+  <div id="tbw"><div id="tb"></div></div>
+  <div id="lives-wrap">
+    <span class="heart" id="h1">❤️</span>
+    <span class="heart" id="h2">❤️</span>
+    <span class="heart" id="h3">❤️</span>
+  </div>
+  <div id="arena">
+    <div class="decor" style="width:70px;height:70px;bottom:18px;left:10px;background:rgba(180,130,255,0.1)"></div>
+    <div class="decor" style="width:45px;height:45px;bottom:55px;right:14px;background:rgba(255,180,220,0.13)"></div>
+    <div class="decor" style="width:30px;height:30px;top:30px;left:50px;background:rgba(130,200,255,0.1)"></div>
+    <div id="mf"></div>
+    <div id="mon">
+      <svg viewBox="0 0 100 108" xmlns="http://www.w3.org/2000/svg">
+        <!-- Body -->
+        <ellipse cx="50" cy="74" rx="34" ry="30" fill="#b5eadd"/>
+        <ellipse cx="22" cy="62" rx="7" ry="9" fill="#a2deca"/>
+        <ellipse cx="78" cy="60" rx="7" ry="9" fill="#a2deca"/>
+        <ellipse cx="50" cy="100" rx="10" ry="7" fill="#a2deca"/>
+        <ellipse cx="30" cy="96" rx="7" ry="6" fill="#a2deca"/>
+        <ellipse cx="70" cy="96" rx="7" ry="6" fill="#a2deca"/>
+        <!-- Purple spots -->
+        <ellipse cx="40" cy="80" rx="6" ry="8" fill="#b87cdb" opacity="0.72"/>
+        <ellipse cx="58" cy="84" rx="5" ry="7" fill="#b87cdb" opacity="0.72"/>
+        <ellipse cx="48" cy="93" rx="4" ry="5" fill="#b87cdb" opacity="0.62"/>
+        <!-- Left arm -->
+        <ellipse cx="18" cy="72" rx="8" ry="12" fill="#9fd8c4" transform="rotate(-20,18,72)"/>
+        <ellipse cx="10" cy="66" rx="5" ry="4" fill="#9fd8c4" transform="rotate(-30,10,66)"/>
+        <circle cx="6"  cy="62" r="3" fill="#9fd8c4"/>
+        <circle cx="10" cy="59" r="3" fill="#9fd8c4"/>
+        <circle cx="14" cy="58" r="3" fill="#9fd8c4"/>
+        <!-- Right arm -->
+        <ellipse cx="82" cy="68" rx="8" ry="12" fill="#9fd8c4" transform="rotate(25,82,68)"/>
+        <ellipse cx="90" cy="62" rx="5" ry="4" fill="#9fd8c4" transform="rotate(20,90,62)"/>
+        <circle cx="94" cy="58" r="3" fill="#9fd8c4"/>
+        <circle cx="90" cy="55" r="3" fill="#9fd8c4"/>
+        <circle cx="86" cy="54" r="3" fill="#9fd8c4"/>
+        <!-- Head -->
+        <ellipse cx="50" cy="43" rx="28" ry="26" fill="#b5eadd"/>
+        <!-- Hair -->
+        <ellipse cx="50" cy="17" rx="20" ry="14" fill="#f0a0e0"/>
+        <ellipse cx="36" cy="21" rx="10" ry="12" fill="#e090d0"/>
+        <ellipse cx="64" cy="21" rx="10" ry="12" fill="#e090d0"/>
+        <ellipse cx="50" cy="15" rx="8"  ry="10" fill="#f0a8e0"/>
+        <!-- Ear spikes -->
+        <ellipse cx="24" cy="37" rx="6" ry="9" fill="#9fd8c4" transform="rotate(-15,24,37)"/>
+        <ellipse cx="76" cy="37" rx="6" ry="9" fill="#9fd8c4" transform="rotate(15,76,37)"/>
+        <!-- Eyes -->
+        <circle cx="38" cy="43" r="9" fill="white"/>
+        <circle cx="62" cy="43" r="9" fill="white"/>
+        <circle cx="39" cy="44" r="6" fill="#5050cc"/>
+        <circle cx="63" cy="44" r="6" fill="#5050cc"/>
+        <circle cx="40" cy="45" r="3.5" fill="#1a1a6e"/>
+        <circle cx="64" cy="45" r="3.5" fill="#1a1a6e"/>
+        <circle cx="41" cy="43" r="1.5" fill="white"/>
+        <circle cx="65" cy="43" r="1.5" fill="white"/>
+        <!-- Eyelashes -->
+        <line x1="30" y1="36" x2="32" y2="32" stroke="#6040a0" stroke-width="1.2" stroke-linecap="round"/>
+        <line x1="35" y1="34" x2="36" y2="30" stroke="#6040a0" stroke-width="1.2" stroke-linecap="round"/>
+        <line x1="40" y1="34" x2="40" y2="30" stroke="#6040a0" stroke-width="1.2" stroke-linecap="round"/>
+        <line x1="56" y1="34" x2="55" y2="30" stroke="#6040a0" stroke-width="1.2" stroke-linecap="round"/>
+        <line x1="61" y1="34" x2="61" y2="30" stroke="#6040a0" stroke-width="1.2" stroke-linecap="round"/>
+        <line x1="66" y1="36" x2="68" y2="32" stroke="#6040a0" stroke-width="1.2" stroke-linecap="round"/>
+        <!-- Nose -->
+        <ellipse cx="50" cy="51" rx="5" ry="3.5" fill="#f0a0a0"/>
+        <!-- Smile (no teeth) -->
+        <path d="M40 58 Q50 65 60 58" fill="none" stroke="#6040a0" stroke-width="2" stroke-linecap="round"/>
+        <!-- Blush -->
+        <ellipse cx="28" cy="55" rx="7" ry="4" fill="#ffb0cc" opacity="0.5"/>
+        <ellipse cx="72" cy="55" rx="7" ry="4" fill="#ffb0cc" opacity="0.5"/>
+      </svg>
+    </div>
+
+    <!-- Start / Game Over Overlay -->
+    <div id="ov">
+      <div style="font-size:56px;line-height:1">🎮</div>
+      <h2>Tangkap Amimaa!</h2>
+      <p>teken amima secepat mungkin!<br>Jangan sampai amimanya kabur <br>kamu punya 3 nyawa sayang.</p>
+      <button id="sbtn">Mulai Main</button>
+    </div>
+  </div>
+  <div id="combo-bar"></div>
+</div>
+
+<script>
+(function(){
+  const arena    = document.getElementById('arena');
+  const mon      = document.getElementById('mon');
+  const scoreEl  = document.getElementById('score');
+  const tmrEl    = document.getElementById('tmr');
+  const tb       = document.getElementById('tb');
+  const ov       = document.getElementById('ov');
+  const mf       = document.getElementById('mf');
+  const comboBar = document.getElementById('combo-bar');
+  const hearts   = [document.getElementById('h1'), document.getElementById('h2'), document.getElementById('h3')];
+
+  const TOTAL = 30;
+  let score=0, timeLeft=TOTAL, combo=0, lives=3, running=false;
+  let ticker=null, mover=null, escapeTicker=null, escaped=false;
+
+  function rnd(lo, hi){ return lo + Math.random()*(hi-lo); }
+
+  function dims(){ return { w: arena.offsetWidth||340, h: arena.offsetHeight||430 }; }
+
+  function moveMon(fast){
+    const {w,h} = dims();
+    const x = rnd(6, w-98);
+    const y = rnd(6, h-98);
+    const dur = fast ? 0.16 : timeLeft>15 ? 0.28 : 0.18;
+    mon.style.transition = `left ${dur}s cubic-bezier(.3,1.6,.6,1), top ${dur}s cubic-bezier(.3,1.6,.6,1)`;
+    mon.style.left = x+'px';
+    mon.style.top  = y+'px';
+    escaped = false;
+    startEscapeTimer();
+  }
+
+  function startEscapeTimer(){
+    clearTimeout(escapeTicker);
+    if(!running) return;
+    const t = timeLeft>20 ? 2200 : timeLeft>10 ? 1500 : 950;
+    escapeTicker = setTimeout(()=>{
+      if(!running || escaped) return;
+      escaped = true;
+      combo   = 0;
+      lives--;
+      updateHearts();
+      flashMiss();
+      if(lives<=0){ endGame(); return; }
+      moveMon(false);
+    }, t);
+  }
+
+  function updateHearts(){
+    hearts.forEach((h,i)=>{
+      i < lives ? h.classList.remove('lost') : h.classList.add('lost');
+    });
+  }
+
+  function flashMiss(){
+    mf.style.opacity='1';
+    setTimeout(()=>{ mf.style.opacity='0'; }, 220);
+  }
+
+  function showPop(x, y, txt, color){
+    const el = document.createElement('div');
+    el.className   = 'pop';
+    el.textContent = txt;
+    el.style.left  = (x-28)+'px';
+    el.style.top   = (y-28)+'px';
+    if(color) el.style.color = color;
+    arena.appendChild(el);
+    setTimeout(()=>el.remove(), 700);
+  }
+
+  function showRing(x, y, color){
+    const el = document.createElement('div');
+    el.className = 'ring';
+    const s = 38;
+    el.style.cssText = `left:${x-s/2}px;top:${y-s/2}px;width:${s}px;height:${s}px;background:${color};`;
+    arena.appendChild(el);
+    setTimeout(()=>el.remove(), 540);
+  }
+
+  function startMover(){
+    clearInterval(mover);
+    const delay = timeLeft>20 ? 1800 : timeLeft>10 ? 1200 : 700;
+    mover = setInterval(()=>{ if(running && !escaped) moveMon(timeLeft<10); }, delay);
+  }
+
+  function startGame(){
+    score=0; timeLeft=TOTAL; combo=0; lives=3; running=true; escaped=false;
+    scoreEl.textContent = 0;
+    tmrEl.textContent   = TOTAL;
+    tb.style.width      = '100%';
+    tb.style.background = 'linear-gradient(90deg,#b06eff,#ff6fc8)';
+    updateHearts();
+    ov.style.display    = 'none';
+    comboBar.style.opacity = '0';
+    moveMon(false);
+    startMover();
+    clearInterval(ticker);
+    ticker = setInterval(()=>{
+      timeLeft--;
+      tmrEl.textContent  = timeLeft;
+      tb.style.width     = Math.round((timeLeft/TOTAL)*100)+'%';
+      if(timeLeft<=10) tb.style.background='linear-gradient(90deg,#ff6f6f,#ffb06f)';
+      if(timeLeft%7===0) startMover();
+      if(timeLeft<=0) endGame();
+    }, 1000);
+  }
+
+  function endGame(){
+    running = false;
+    clearInterval(ticker);
+    clearInterval(mover);
+    clearTimeout(escapeTicker);
+    const emoji = score>=25?'🏆': score>=15?'⭐': score>=8?'😊':'💪';
+    const msg   = score>=25?'kerenn amii!': score>=15?'damnnn!': score>=8?'mayann keren sayang!':'bisa kok mangat sayang!';
+    ov.innerHTML = `
+      <div style="font-size:52px;line-height:1">${emoji}</div>
+      <h2>${msg}</h2>
+      <p>Skor kamu: <strong style="color:#7c3fa0;font-size:24px">${score}</strong><br>Monster tertangkap dalam 30 detik!</p>
+      <button id="sbtn" style="background:linear-gradient(135deg,#b06eff,#ff6fc8);color:white;font-size:20px;font-weight:900;border:none;border-radius:50px;padding:15px 42px;cursor:pointer;min-height:54px;min-width:170px;margin-top:4px">Main Lagi</button>
+    `;
+    ov.style.display = 'flex';
+    const btn = document.getElementById('sbtn');
+    btn.addEventListener('click', startGame);
+    btn.addEventListener('touchend', function(e){ e.preventDefault(); startGame(); });
+  }
+
+  function handleHit(e){
+    if(!running) return;
+    e.stopPropagation();
+    e.preventDefault();
+    clearTimeout(escapeTicker);
+    escaped = true;
+    score++;
+    combo++;
+    scoreEl.textContent = score;
+
+    const rect = arena.getBoundingClientRect();
+    let cx, cy;
+    if(e.touches && e.touches.length){
+      cx = e.touches[0].clientX - rect.left;
+      cy = e.touches[0].clientY - rect.top;
+    } else {
+      cx = e.clientX - rect.left;
+      cy = e.clientY - rect.top;
+    }
+
+    const ringColors = ['#d080ff','#ff80cc','#80d0ff','#80ffcc'];
+    showRing(cx, cy, ringColors[score % 4]);
+
+    const popTxt   = combo>=5 ? 'SUPER x'+combo+'!' : combo>=3 ? 'COMBO x'+combo+'!' : '+'+combo;
+    const popColor = combo>=5 ? '#ff4488' : combo>=3 ? '#9b59d0' : '#d060b0';
+    showPop(cx, cy, popTxt, popColor);
+
+    if(combo>=3){
+      comboBar.textContent   = combo>=5 ? 'SUPER COMBO! x'+combo+' 🔥' : 'COMBO! x'+combo+' ✨';
+      comboBar.style.opacity = '1';
+      clearTimeout(window._ct);
+      window._ct = setTimeout(()=>{ comboBar.style.opacity='0'; }, 900);
+    }
+
+    mon.style.transform = 'scale(1.18)';
+    setTimeout(()=>{ mon.style.transform=''; }, 140);
+    moveMon(true);
+  }
+
+  function handleMiss(e){
+    if(!running || e.target===mon || mon.contains(e.target)) return;
+    combo = 0;
+    flashMiss();
+  }
+
+  mon.addEventListener('click',    handleHit);
+  mon.addEventListener('touchstart', handleHit, { passive:false });
+  arena.addEventListener('click',  handleMiss);
+  arena.addEventListener('touchstart', function(e){
+    if(e.target===mon || mon.contains(e.target)) return;
+    handleMiss(e);
+  }, { passive:true });
+
+  document.getElementById('sbtn').addEventListener('click', startGame);
+  document.getElementById('sbtn').addEventListener('touchend', function(e){ e.preventDefault(); startGame(); });
+})();
+</script>
+</body>
+</html>
